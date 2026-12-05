@@ -1,1 +1,26 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Estudo Ativo para Concursos</title><style>*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif;background:#f5f7fa;color:#19283a}main{max-width:900px;margin:auto;padding:40px 22px}header{border-bottom:1px solid #d5dee7;padding-bottom:24px;margin-bottom:30px}h1{font-size:clamp(25px,5vw,38px);margin:0 0 8px}p{color:#586779;line-height:1.5}h2{font-size:21px;margin:30px 0 14px}.game{display:block;background:white;border:1px solid #d5dee7;border-radius:12px;padding:22px;text-decoration:none;color:#19283a;transition:.15s}.game:hover,.game:focus-visible{border-color:#2563eb;box-shadow:0 3px 12px #2563eb20}.game strong{font-size:18px}.game p{margin:8px 0}.link{color:#2459a9;font-weight:600}.tag{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#586779}footer{margin-top:40px;color:#586779;font-size:13px}</style></head><body><main><header><div class="tag">Biblioteca de revisão</div><h1>Estudo Ativo para Concursos</h1><p>Jogos interativos para praticar, memorizar e revisar.</p></header><section><h2>Direito Empresarial</h2><a class="game" href="jogo_falencia_corrigido.html"><strong>Ordem de pagamentos na falência</strong><p>Lei seca e jurisprudência · Ordenação de cartões</p><span class="link">Jogar →</span></a></section><footer>Estudo Ativo para Concursos</footer></main></body></html>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Estudo Ativo para Concursos</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;background:#f4f6fa;color:#182338;margin:0}main{max-width:850px;margin:60px auto;padding:24px}h1{font-size:clamp(26px,5vw,38px);margin-bottom:8px}p{color:#64748b}#jogos{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:28px}a.jogo{display:block;background:white;border:1px solid #dce2eb;border-radius:14px;padding:24px;text-decoration:none;color:#182338;font-weight:650;box-shadow:0 3px 12px #18233809}a.jogo:hover,a.jogo:focus-visible{border-color:#2563eb;color:#2563eb}small{display:block;color:#64748b;font-weight:400;margin-top:12px}button{padding:9px 16px;border:1px solid #ccd5e1;border-radius:8px;background:white;cursor:pointer}footer{margin-top:32px;font-size:13px;color:#64748b}
+</style>
+</head>
+<body><main>
+<h1>Estudo Ativo para Concursos</h1><p>Central de jogos interativos de revisão</p>
+<button id="atualizar">Atualizar lista</button>
+<p id="status" role="status" aria-live="polite">Carregando jogos...</p><div id="jogos"></div>
+<footer>Novos jogos são incluídos automaticamente após a publicação no GitHub Pages.</footer>
+</main>
+<script>
+const api='https://api.github.com/repos/estudoativoparaconcursos-arch/jogos-concursos/git/trees/main';
+const nomes={'jogo_falencia_corrigido.html':'Falência','jogo_improbidade.html':'Improbidade Administrativa'};
+const padrao=['jogo_falencia_corrigido.html','jogo_improbidade.html'];
+const status=document.getElementById('status'), jogos=document.getElementById('jogos');
+function titulo(n){return nomes[n]||n.replace(/^jogo_/,'').replace(/\.html$/i,'').replace(/[_-]+/g,' ').replace(/^./,c=>c.toLocaleUpperCase('pt-BR'));}
+function exibir(arquivos){jogos.replaceChildren();for(const n of [...new Set(arquivos)].sort((a,b)=>titulo(a).localeCompare(titulo(b),'pt-BR'))){const a=document.createElement('a');a.className='jogo';a.href='./'+encodeURIComponent(n);a.textContent=titulo(n);const s=document.createElement('small');s.textContent='Jogar →';a.append(s);jogos.append(a);}}
+async function carregar(){status.textContent='Buscando jogos...';try{const r=await fetch(api,{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw Error('API '+r.status);const dados=await r.json();if(!Array.isArray(dados.tree)||dados.truncated)throw Error('Lista indisponível');const arquivos=dados.tree.filter(x=>x.type==='blob'&&/^jogo_[^/]+\.html$/i.test(x.path)).map(x=>x.path);exibir(arquivos);status.textContent=arquivos.length?`${arquivos.length} jogos disponíveis`:'Nenhum jogo encontrado.';try{localStorage.setItem('lista-jogos-v1',JSON.stringify(arquivos));}catch{}}catch{let lista=padrao;try{const cache=JSON.parse(localStorage.getItem('lista-jogos-v1'));if(Array.isArray(cache))lista=cache.filter(n=>typeof n==='string'&&/^jogo_[^/]+\.html$/i.test(n));}catch{}exibir(lista);status.textContent='Não foi possível atualizar a lista agora. Exibindo jogos conhecidos.';}}
+document.getElementById('atualizar').addEventListener('click',carregar);carregar();
+</script></body></html>
