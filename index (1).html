@@ -1,26 +1,119 @@
-<!doctype html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Estudo Ativo para Concursos</title>
-<style>
-*{box-sizing:border-box}body{font-family:system-ui,sans-serif;background:#f4f6fa;color:#182338;margin:0}main{max-width:850px;margin:60px auto;padding:24px}h1{font-size:clamp(26px,5vw,38px);margin-bottom:8px}p{color:#64748b}#jogos{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:28px}a.jogo{display:block;background:white;border:1px solid #dce2eb;border-radius:14px;padding:24px;text-decoration:none;color:#182338;font-weight:650;box-shadow:0 3px 12px #18233809}a.jogo:hover,a.jogo:focus-visible{border-color:#2563eb;color:#2563eb}small{display:block;color:#64748b;font-weight:400;margin-top:12px}button{padding:9px 16px;border:1px solid #ccd5e1;border-radius:8px;background:white;cursor:pointer}footer{margin-top:32px;font-size:13px;color:#64748b}
-</style>
-</head>
-<body><main>
-<h1>Estudo Ativo para Concursos</h1><p>Central de jogos interativos de revisão</p>
-<button id="atualizar">Atualizar lista</button>
-<p id="status" role="status" aria-live="polite">Carregando jogos...</p><div id="jogos"></div>
-<footer>Novos jogos são incluídos automaticamente após a publicação no GitHub Pages.</footer>
-</main>
-<script>
-const api='https://api.github.com/repos/estudoativoparaconcursos-arch/jogos-concursos/git/trees/main';
-const nomes={'jogo_falencia_corrigido.html':'Falência','jogo_improbidade.html':'Improbidade Administrativa'};
-const padrao=['jogo_falencia_corrigido.html','jogo_improbidade.html'];
-const status=document.getElementById('status'), jogos=document.getElementById('jogos');
-function titulo(n){return nomes[n]||n.replace(/^jogo_/,'').replace(/\.html$/i,'').replace(/[_-]+/g,' ').replace(/^./,c=>c.toLocaleUpperCase('pt-BR'));}
-function exibir(arquivos){jogos.replaceChildren();for(const n of [...new Set(arquivos)].sort((a,b)=>titulo(a).localeCompare(titulo(b),'pt-BR'))){const a=document.createElement('a');a.className='jogo';a.href='./'+encodeURIComponent(n);a.textContent=titulo(n);const s=document.createElement('small');s.textContent='Jogar →';a.append(s);jogos.append(a);}}
-async function carregar(){status.textContent='Buscando jogos...';try{const r=await fetch(api,{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw Error('API '+r.status);const dados=await r.json();if(!Array.isArray(dados.tree)||dados.truncated)throw Error('Lista indisponível');const arquivos=dados.tree.filter(x=>x.type==='blob'&&/^jogo_[^/]+\.html$/i.test(x.path)).map(x=>x.path);exibir(arquivos);status.textContent=arquivos.length?`${arquivos.length} jogos disponíveis`:'Nenhum jogo encontrado.';try{localStorage.setItem('lista-jogos-v1',JSON.stringify(arquivos));}catch{}}catch{let lista=padrao;try{const cache=JSON.parse(localStorage.getItem('lista-jogos-v1'));if(Array.isArray(cache))lista=cache.filter(n=>typeof n==='string'&&/^jogo_[^/]+\.html$/i.test(n));}catch{}exibir(lista);status.textContent='Não foi possível atualizar a lista agora. Exibindo jogos conhecidos.';}}
-document.getElementById('atualizar').addEventListener('click',carregar);carregar();
-</script></body></html>
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BPMN — jogo de símbolos</title><style>body{font:17px system-ui;background:#f1f5f9;color:#172033;margin:0}main{max-width:660px;margin:30px auto;padding:20px}section{background:white;border:1px solid #dbe2ea;border-radius:16px;padding:24px}h1{font-size:26px}#symbol{display:grid;place-items:center;height:190px;background:#f8fafc;border-radius:12px;margin:20px 0}button{font:inherit;cursor:pointer;border:1px solid #cbd5e1;background:white;border-radius:9px;padding:13px;text-align:left;width:100%;margin:5px 0;color:inherit}button:hover:not(:disabled){background:#eaf1ff}button:disabled{cursor:default}button.correct{background:#dcfce7;border-color:#15803d}button.wrong{background:#fee2e2;border-color:#b91c1c}#next{background:#183b74;color:white;text-align:center}#feedback{line-height:1.5}small{color:#475569}svg{width:240px;height:150px}nav{display:flex;gap:8px;flex-wrap:wrap}nav button{flex:1;min-width:110px;text-align:center}#feedback{background:#f1f5f9;padding:14px;border-radius:10px;margin:14px 0}#feedback p{margin:8px 0}article{border-bottom:1px solid #ddd;padding:12px 0}button:disabled{opacity:.65}#answers button:disabled{opacity:1} [hidden]{display:none!important} #end{width:auto;font-size:14px} @media(max-width:500px){main{margin:0;padding:10px}section{padding:16px}} </style><main><h1>BPMN — jogo de símbolos</h1><section id="quiz"><button id="end">Encerrar e ver erros</button><h2 id="prompt" style="font-size:20px"></h2><div id="symbol"></div><div id="answers"></div><div id="feedback" aria-live="polite" hidden><strong id="result"></strong><p id="why"></p><p><b>Exemplo:</b> <span id="example"></span></p><p><b>Não confunda:</b> <span id="confusion"></span></p></div><nav><button id="back">← Voltar</button><button id="review">Revisar depois</button><button id="next">Próxima →</button></nav><small>Erros e revisões retornam após quatro cartões, ou antes se não houver outros cartões disponíveis.</small></section><section id="summary" hidden><h2>Lista de erros</h2><div id="errorlist"></div><p id="reviewlist"></p><button id="retry">Treinar erros e revisões</button><button id="resume">Retomar sessão</button><button id="restart">Recomeçar tudo</button></section></main><script>const rect='<rect x="45" y="20" width="150" height="100" rx="12"/>';const circ='<circle cx="120" cy="70" r="35"/>';const double=circ+'<circle cx="120" cy="70" r="30"/>';const diamond='<path d="M120 22L168 70 120 118 72 70Z"/>';const env=(black=false)=>`<rect x="101" y="57" width="38" height="26" fill="${black?'#172033':'white'}"/><path d="M101 57L120 72 139 57" stroke="${black?'white':'#172033'}"/>`;const data=[];const add=(group,name,shape,why)=>data.push({group,name,shape,why});
+add('atividade','Múltiplas instâncias paralelas',rect+'<path d="M112 96v16m8-16v16m8-16v16" stroke-width="3"/>','Várias instâncias da mesma atividade podem ocorrer em paralelo.');
+add('atividade','Múltiplas instâncias sequenciais',rect+'<path d="M109 97h22m-22 7h22m-22 7h22" stroke-width="3"/>','As instâncias são executadas uma após outra.');
+add('atividade','Loop padrão',rect+'<path d="M125 109 A9 9 0 1 1 128 101 M128 101l-6-2m6 2 2-6"/>','Repete a atividade conforme uma condição.');
+add('atividade','Compensação',rect+'<path d="M119 96L108 104 119 112ZM132 96L121 104 132 112Z"/>','Compensa efeitos de uma atividade anterior.');
+add('atividade','Subprocesso ad hoc',rect+'<path d="M108 106q6-12 12-3t12-3"/>','As atividades não têm uma ordem de sequência obrigatória predefinida.');
+add('atividade','Subprocesso colapsado',rect+'<rect x="111" y="94" width="18" height="18"/><path d="M115 103h10m-5-5v10"/>','O detalhamento interno do subprocesso está oculto.');
+add('atividade','Tarefa de usuário',rect+'<circle cx="58" cy="33" r="4"/><path d="M50 49v-5q8-12 16 0v5Z"/>','Uma pessoa executa a tarefa com auxílio de software.');
+add('atividade','Tarefa de envio',rect+'<rect x="53" y="28" width="24" height="16" fill="#172033"/><path d="M53 28l12 9 12-9" stroke="white"/>','Envia uma mensagem a outro participante.');
+add('atividade','Tarefa de recebimento',rect+'<rect x="53" y="28" width="24" height="16"/><path d="M53 28l12 9 12-9"/>','Aguarda uma mensagem de outro participante.');
+add('evento','Evento de início simples',circ,'Círculo de borda simples: início sem gatilho especificado.');
+add('evento','Evento intermediário simples',double,'Duas bordas finas identificam evento intermediário.');
+add('evento','Evento de fim simples','<circle cx="120" cy="70" r="35" stroke-width="5"/>','A borda grossa indica fim do processo ou caminho.');
+add('evento','Evento de início por mensagem',circ+env(),'O processo começa ao receber uma mensagem.');
+add('evento','Evento intermediário de recebimento de mensagem',double+env(),'Aguarda a chegada de mensagem (catch).');
+add('evento','Evento intermediário de envio de mensagem',double+env(true),'Envia mensagem (throw).');
+add('evento','Evento de início por temporizador',circ+'<circle cx="120" cy="70" r="23"/><path d="M120 51v19l12 9"/>'+Array.from({length:12},(_,i)=>`<path d="M120 49v4" transform="rotate(${i*30} 120 70)"/>`).join(''),'Inicia por horário, data ou ciclo temporal.');
+add('gateway','Gateway exclusivo (XOR)',diamond+'<path d="M106 56l28 28m0-28l-28 28" stroke-width="4"/>','Na divergência, escolhe exatamente um caminho.');
+add('gateway','Gateway paralelo (AND)',diamond+'<path d="M120 47v46m-23-23h46" stroke-width="4"/>','Na divergência, ativa todos os caminhos; na convergência, sincroniza.');
+add('gateway','Gateway inclusivo (OR)',diamond+'<circle cx="120" cy="70" r="20" stroke-width="3"/>','Na divergência, ativa um ou mais caminhos conforme condições.');
+add('gateway','Gateway complexo',diamond+'<path d="M120 47v46m-23-23h46m-39-16l32 32m0-32l-32 32" stroke-width="3"/>','Usa regras de decisão ou sincronização mais complexas.');
+add('gateway','Gateway baseado em eventos',diamond+'<circle cx="120" cy="70" r="24"/><circle cx="120" cy="70" r="20"/><path d="M120 57l13 9-5 15h-16l-5-15Z"/>','A escolha depende do evento que ocorrer, não apenas de condições de dados.');
+add('fluxo','Fluxo de sequência','<path d="M25 70H205"/><path d="M205 70l-13-7v14Z" fill="#172033"/>','Define a ordem de execução dentro de um processo; não atravessa pools.');
+add('fluxo','Fluxo de mensagem','<circle cx="29" cy="70" r="5"/><path d="M34 70H205" stroke-dasharray="8 5"/><path d="M205 70l-13-7v14Z" fill="white"/>','Representa troca de mensagens entre participantes de pools distintos.');
+add('fluxo','Associação','<path d="M25 70H205" stroke-dasharray="2 5"/>','Associa informações ou artefatos a elementos do processo.');
+add('fluxo','Fluxo de sequência padrão','<path d="M25 70H205M42 60l-9 20"/><path d="M205 70l-13-7v14Z" fill="#172033"/>','Caminho utilizado quando nenhuma das outras condições aplicáveis é satisfeita.');
+const choreo='<rect x="45" y="35" width="150" height="85" rx="8"/><path d="M45 56h150M45 99h150"/><path d="M45 99h150v13q0 8-8 8H53q-8 0-8-8Z" fill="#bbb"/><text x="120" y="50" text-anchor="middle" font-size="12" stroke="none" fill="#172033">A</text><text x="120" y="82" text-anchor="middle" font-size="12" stroke="none" fill="#172033">Interação</text><text x="120" y="114" text-anchor="middle" font-size="12" stroke="none" fill="#172033">B</text>';
+add('coreografia','A é o participante iniciador',choreo,'A faixa branca indica o participante iniciador, independentemente da posição.');
+add('coreografia','Mensagem iniciadora',choreo+'<path d="M120 35V22" stroke-dasharray="3 3"/><rect x="108" y="5" width="24" height="17"/><path d="M108 5l12 9 12-9"/>','O envelope branco associado à faixa iniciadora indica a primeira mensagem.');
+add('coreografia','Mensagem de retorno',choreo+'<path d="M120 120v10" stroke-dasharray="3 3"/><rect x="108" y="130" width="24" height="17" fill="#bbb"/><path d="M108 130l12 9 12-9"/>','O envelope sombreado indica a mensagem de resposta, quando existente.');
+add('coreografia','B é o participante iniciador',choreo.replace('M45 99h150v13q0 8-8 8H53q-8 0-8-8Z','M45 56h150V43q0-8-8-8H53q-8 0-8 8Z'),'A faixa branca inferior indica que B inicia a interação.');
+
+const thick='<circle cx="120" cy="70" r="35" stroke-width="5"/>';
+const esc='<path d="M120 48L138 89 120 77 102 89Z"';
+const bolt='<path d="M105 91L112 53 123 67 138 48 129 88 118 74Z"';
+const conditional='<rect x="107" y="48" width="26" height="44"/><path d="M110 57h20m-20 8h20m-20 8h20m-20 8h20"/>';
+add('evento','Evento de fim de escalação',thick+esc+' fill="#172033"/>','Encerra o caminho e lança uma escalação ao escopo superior.');
+add('evento','Evento de início por erro',circ+bolt+'/>','Inicia um subprocesso de evento interruptivo ao capturar um erro.');
+add('evento','Evento de início condicional',circ+conditional,'Dispara quando uma condição se torna verdadeira.');
+add('evento','Evento de início por mensagem não interruptivo','<circle cx="120" cy="70" r="35" stroke-dasharray="7 5"/>'+env(),'Inicia um subprocesso de evento sem interromper o processo que o contém.');
+add('evento','Evento de fim por erro',thick+bolt+' fill="#172033"/>','Lança um erro e encerra o caminho.');
+add('evento','Evento de início por escalação',circ+esc+'/>','Captura uma escalação em subprocesso de evento interruptivo.');
+add('evento','Evento de fim por mensagem',thick+env(true),'Encerra o caminho enviando mensagem.');
+add('evento','Evento intermediário condicional',double+conditional,'Aguarda que uma condição se torne verdadeira.');
+add('evento','Evento de início por sinal',circ+'<path d="M120 49L140 88H100Z"/>','Inicia ao capturar um sinal difundido.');
+add('evento','Evento de fim por sinal',thick+'<path d="M120 49L140 88H100Z" fill="#172033"/>','Difunde um sinal ao terminar o caminho.');
+add('fluxo','Fluxo de sequência condicional','<path d="M25 70l10-7 10 7-10 7Z M45 70H205"/><path d="M205 70l-13-7v14Z" fill="#172033"/>','A saída é percorrida se sua condição for verdadeira.');
+add('fluxo','Grupo','<rect x="30" y="25" width="180" height="100" rx="12" stroke-dasharray="12 5 2 5"/>'+ '<rect x="48" y="55" width="62" height="40" rx="6"/><rect x="130" y="55" width="62" height="40" rx="6"/>','Agrupa visualmente elementos por categoria, sem alterar a execução.');
+add('fluxo','Associação direcionada','<path d="M25 70H205" stroke-dasharray="2 5"/><path d="M194 63L205 70 194 77" fill="none"/>','Relaciona elementos e indica direção da associação, sem controlar a execução.');
+add('gateway','Gateway exclusivo sem marcador',diamond,'O X é opcional no gateway exclusivo.');
+const examples={
+'Múltiplas instâncias paralelas':['Analisar cinco pedidos simultaneamente.','Verticais = paralelo; horizontais = sequencial; loop = repetição condicionada.'],
+'Múltiplas instâncias sequenciais':['Analisar cinco pedidos, um por vez.','Horizontais = sequencial; verticais = paralelo; loop não indica uma coleção de instâncias.'],
+'Loop padrão':['Revisar até aprovar.','Loop repete por condição; multi-instância cria várias instâncias da atividade.'],
+'Compensação':['Estornar uma cobrança.','Compensação desfaz efeitos; não equivale a repetição nem a cancelamento automático.'],
+'Subprocesso ad hoc':['Organizar documentos em ordem flexível.','O til indica ad hoc; o + indica subprocesso colapsado.'],
+'Subprocesso colapsado':['Detalhar internamente uma licitação.','O + está em um quadrado; no gateway paralelo o + está em um losango.'],
+'Tarefa de usuário':['Servidor analisa pedido em sistema.','Tarefa de usuário envolve pessoa com software; envio e recebimento usam envelopes.'],
+'Tarefa de envio':['Enviar confirmação ao cliente.','Envelope preenchido = envio; branco = recebimento, em tarefas.'],
+'Tarefa de recebimento':['Aguardar pedido do cliente.','Envelope branco = recebimento; preenchido = envio, em tarefas.'],
+'Gateway exclusivo (XOR)':['Aprovar ou rejeitar.','XOR: um caminho; OR: um ou mais; AND: todos.'],
+'Gateway exclusivo sem marcador':['Escolher pagamento por PIX ou cartão.','Losango vazio e losango com X são variantes do exclusivo; não são gateways distintos.'],
+'Gateway paralelo (AND)':['Emitir nota e separar mercadoria.','AND: todos; XOR: um; OR: um ou mais.'],
+'Gateway inclusivo (OR)':['Notificar por e-mail e/ou SMS conforme cadastro.','OR pode ativar vários, mas não necessariamente todos, ao contrário do AND.'],
+'Gateway complexo':['Prosseguir quando 2 de 3 pareceres chegarem.','Asterisco = complexo; + = paralelo; X = exclusivo.'],
+'Gateway baseado em eventos':['Esperar pagamento ou vencimento.','A escolha depende de evento; XOR baseado em dados avalia condições.'],
+'Fluxo de sequência':['Analisar e depois aprovar.','Linha contínua com seta cheia. O padrão tem barra; o condicional tem losango inicial.'],
+'Fluxo de sequência padrão':['Se nenhuma condição valer, encaminhar para análise manual.','A barra marca o caminho padrão; a seta simples não possui essa marca.'],
+'Fluxo de sequência condicional':['Se valor > 1000, pedir autorização.','Losango na origem = condicional; barra = padrão; seta simples = sequência comum.'],
+'Fluxo de mensagem':['Cliente envia pedido à empresa.','Tracejado, círculo inicial e ponta aberta; sequência é contínua; associação é pontilhada.'],
+'Associação':['Ligar uma anotação a uma tarefa.','Associação é uma linha pontilhada; grupo é um contorno traço-ponto. Nenhum define ordem.'],
+'Associação direcionada':['Indicar o sentido de uma relação informativa.','Ponta aberta em linha pontilhada; fluxo de mensagem tem círculo inicial e linha tracejada.'],
+'Grupo':['Agrupar tarefas de controle fiscal.','Contorno traço-ponto; associação é linha pontilhada; subprocesso tem borda contínua e possui semântica de execução.'],
+'A é o participante iniciador':['Banco envia proposta ao cliente.','Faixa branca inicia, independentemente da posição.'],
+'B é o participante iniciador':['Cliente envia pedido ao banco.','Faixa branca inicia, mesmo embaixo.'],
+'Mensagem iniciadora':['Banco envia proposta.','Na coreografia o envelope branco é a primeira mensagem; em evento de orquestração indica captura.'],
+'Mensagem de retorno':['Cliente responde à proposta.','Na coreografia o envelope sombreado é a resposta; em evento de orquestração o preenchido indica lançamento.'],
+'Evento de fim de escalação':['Encaminhar situação excepcional ao gestor.','Escalação tem ponta de seta; erro tem raio; sinal tem triângulo. Borda grossa = fim.'],
+'Evento de início por erro':['Acionar tratamento de falha.','Raio vazio captura erro; o início por erro é interruptivo e próprio de subprocesso de evento.'],
+'Evento de início condicional':['Iniciar quando estoque ficar abaixo do mínimo.','Folha com linhas = condição; relógio = tempo; envelope = mensagem.'],
+'Evento de início por mensagem não interruptivo':['Receber atualização durante análise sem interrompê-la.','Borda simples tracejada = início não interruptivo de subprocesso de evento; contínua = interruptivo.'],
+'Evento de fim por erro':['Lançar falha de pagamento.','Raio preenchido = lançamento de erro; borda grossa = fim.'],
+'Evento de início por escalação':['Acionar tratamento de uma escalação.','Ponta de seta vazia = captura de escalação; raio = erro; triângulo = sinal.'],
+'Evento de fim por mensagem':['Enviar confirmação ao concluir.','Borda grossa = fim; dupla = intermediário; envelope cheio = lançamento.'],
+'Evento intermediário condicional':['Esperar estoque disponível.','Dupla borda = intermediário; folha com linhas = condição.'],
+'Evento de início por sinal':['Iniciar após alerta geral.','Triângulo vazio = captura de sinal; mensagem tem destinatário específico.'],
+'Evento de fim por sinal':['Difundir alerta ao finalizar.','Triângulo cheio = lançamento de sinal; envelope cheio = mensagem.']};
+const eventExamples=['Pedido recebido.','Aguardar uma etapa.','Concluir atendimento.','Receber pedido para iniciar.','Esperar confirmação.','Enviar aviso durante o processo.','Iniciar às 8h.'];
+data.filter(x=>x.group==='evento').slice(0,7).forEach((x,i)=>examples[x.name]=[eventExamples[i],'Borda simples = início; dupla = intermediário; grossa = fim. Envelope vazio = captura; preenchido = lançamento; relógio = tempo.']);
+const byName=n=>data.find(x=>x.name===n);
+const custom={
+'Múltiplas instâncias paralelas':['Múltiplas instâncias sequenciais','Loop padrão','Subprocesso ad hoc'],
+'Múltiplas instâncias sequenciais':['Múltiplas instâncias paralelas','Loop padrão','Subprocesso ad hoc'],
+'Gateway exclusivo (XOR)':['Gateway paralelo (AND)','Gateway inclusivo (OR)','Gateway complexo'],
+'Gateway paralelo (AND)':['Gateway exclusivo (XOR)','Gateway inclusivo (OR)','Gateway complexo'],
+'Gateway exclusivo sem marcador':['Gateway paralelo (AND)','Gateway inclusivo (OR)','Gateway baseado em eventos'],
+'Grupo':['Associação','Associação direcionada','Subprocesso colapsado'],
+'Associação':['Grupo','Associação direcionada','Fluxo de mensagem'],
+'Fluxo de sequência':['Fluxo de sequência padrão','Fluxo de sequência condicional','Fluxo de mensagem'],
+'Fluxo de sequência padrão':['Fluxo de sequência','Fluxo de sequência condicional','Fluxo de mensagem'],
+'Fluxo de sequência condicional':['Fluxo de sequência','Fluxo de sequência padrão','Fluxo de mensagem'],
+'Evento de fim de escalação':['Evento de início por escalação','Evento de fim por erro','Evento de fim por sinal'],
+'Evento de início por erro':['Evento de fim por erro','Evento de início por escalação','Evento de início por sinal'],
+'Evento de início condicional':['Evento intermediário condicional','Evento de início por temporizador','Evento de início por mensagem'],
+'Evento de início por mensagem não interruptivo':['Evento de início por mensagem','Evento intermediário de recebimento de mensagem','Evento intermediário de envio de mensagem'],
+'Evento de início por mensagem':['Evento de início por mensagem não interruptivo','Evento intermediário de recebimento de mensagem','Evento de fim por mensagem'],
+'Evento intermediário de recebimento de mensagem':['Evento intermediário de envio de mensagem','Evento de início por mensagem','Evento de fim por mensagem'],
+'Evento intermediário de envio de mensagem':['Evento intermediário de recebimento de mensagem','Evento de início por mensagem','Evento de fim por mensagem']};
+
+const $=id=>document.getElementById(id);const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let pending,history,position,scheduled,errors,reviewed,ended;
+function options(q){if(q.group==='coreografia'){if(q.name.startsWith('Mensagem'))return shuffle(['Mensagem iniciadora','Mensagem de retorno']);return shuffle(['A é o participante iniciador','B é o participante iniciador']);}return shuffle([q.name,...(custom[q.name]||shuffle(data.filter(x=>x.group===q.group&&x!==q&&!(q.name==='Gateway exclusivo (XOR)'&&x.name==='Gateway exclusivo sem marcador')).map(x=>x.name)).slice(0,3))]);}
+function start(subset=data){pending=shuffle(subset);history=[];position=-1;scheduled=[];errors=new Map();reviewed=new Set();ended=false;$('summary').hidden=true;$('quiz').hidden=false;advance();}
+function schedule(q){scheduled=scheduled.filter(x=>x.q!==q);scheduled.push({q,due:position+5});}
+function advance(){if(position<history.length-1){position++;render();return;}let idx=scheduled.findIndex(x=>x.due<=position+1),q;if(idx>=0)q=scheduled.splice(idx,1)[0].q;else if(pending.length)q=pending.shift();else if(scheduled.length)q=scheduled.splice(0,1)[0].q;else{finish();return;}history.push({q,opts:options(q),answer:null,review:false});position++;render();}
+function render(){const c=history[position],q=c.q;$('prompt').textContent=q.group==='coreografia'?(q.name.startsWith('Mensagem')?'O que representa o envelope mostrado?':'Qual participante inicia a interação?'):'O que este símbolo representa?';$('symbol').innerHTML=`<svg viewBox="0 0 240 150" role="img" aria-label="Símbolo BPMN" fill="white" stroke="#172033" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${q.shape}</svg>`;$('answers').replaceChildren();c.opts.forEach((o,i)=>{let b=document.createElement('button');b.textContent=String.fromCharCode(65+i)+') '+o;if(c.answer!==null){b.disabled=true;if(o===q.name)b.classList.add('correct');else if(o===c.answer)b.classList.add('wrong');}b.onclick=()=>{c.answer=o;if(o!==q.name){let e=errors.get(q)||{count:0,wrong:[]};e.count++;e.wrong.push(o);errors.set(q,e);schedule(q);}render();};$('answers').append(b);});$('back').disabled=position===0;$('next').disabled=c.answer===null&&!c.review&&position===history.length-1;$('review').textContent=c.review?'✓ Marcado para revisão':'Revisar depois';$('review').disabled=c.review;$('feedback').hidden=c.answer===null&&!c.review;let ex=examples[q.name]||['Exemplo: executar a etapa correspondente no processo.','Compare o formato, a borda e o preenchimento.'];$('result').textContent=c.answer===null?'Revisão solicitada: '+q.name:(c.answer===q.name?'Correto!':'Resposta correta: '+q.name);$('why').textContent=q.why;$('example').textContent=ex[0];$('confusion').textContent=ex[1];}
+function finish(){ended=true;$('quiz').hidden=true;$('summary').hidden=false;$('errorlist').replaceChildren();if(!errors.size)$('errorlist').textContent='Nenhum erro registrado.';for(const [q,e] of errors){let el=document.createElement('article');el.innerHTML='<strong></strong><p></p><small></small>';el.querySelector('strong').textContent=q.name+' — '+e.count+' erro(s)';el.querySelector('p').textContent='Você marcou: '+[...new Set(e.wrong)].join('; ');el.querySelector('small').textContent=q.why+' '+(examples[q.name]?.[1]||'');$('errorlist').append(el);}$('retry').hidden=!errors.size&&!reviewed.size;$('reviewlist').textContent=reviewed.size?'Marcados para revisão: '+[...reviewed].map(q=>q.name).join('; '):'';}
+$('next').onclick=advance;$('back').onclick=()=>{if(position>0){position--;render();}};$('review').onclick=()=>{let c=history[position];c.review=true;reviewed.add(c.q);schedule(c.q);render();};$('end').onclick=finish;$('restart').onclick=()=>start();$('retry').onclick=()=>start([...new Set([...errors.keys(),...reviewed])]);$('resume').onclick=()=>{ended=false;$('quiz').hidden=false;$('summary').hidden=true;render();};start();
+</script></html>
